@@ -1,0 +1,1 @@
+{"name":"audio-tools-react","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build","preview":"vite preview"},"dependencies":{"csv-parse":"^7.0.3","react":"^19.0.0","react-dom":"^19.0.0"},"devDependencies":{"@vitejs/plugin-react":"^5.0.0","vite":"^7.0.0"}}

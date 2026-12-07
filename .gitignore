@@ -1,0 +1,7 @@
+node_modules/
+dist/
+results/
+public/audio/*
+!public/audio/.gitkeep
+workers/__pycache__/
+
