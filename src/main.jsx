@@ -7,7 +7,7 @@ import {PhoneMusic} from './PhoneMusic.jsx';
 
 const tools = [
   {id:'check', title:'Controlla i file audio', description:'Analizza la libreria con FFmpeg e verifica anche i file FLAC con il test nativo. Scarica il report completo e l’elenco dei file con errori.'},
-  {id:'rename', title:'Rinomina le tracce MP3 e FLAC', description:'Numera insieme MP3 e FLAC di ogni album, ripulisce i titoli e applica le correzioni specifiche della v2. Ogni file mantiene la propria estensione.'},
+  {id:'rename', title:'Rinomina le tracce MP3 e FLAC', description:'Uniforma i nomi di MP3 e FLAC in «NN - Titolo» mantenendo il numero di traccia già presente, segnala tracce mancanti e file senza numero, ripulisce i titoli e applica le correzioni specifiche della v2. Ogni file mantiene la propria estensione.'},
   {id:'covers', title:'Rinomina le copertine', description:'Aggiunge il prefisso (cover) ai file che lo script non riconosce come audio.'},
   {id:'tags', title:'Aggiorna i tag ID3', description:'Ricava i dati da cartelle Artista - Album e file MP3 con numero di traccia iniziale. Il numero iniziale e l’anno della cartella sono facoltativi. Imposta il genere Jazz-Rock / Fusion e rimuove compositore, commento e numero disco.'},
 ];

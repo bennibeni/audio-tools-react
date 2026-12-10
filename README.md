@@ -4,7 +4,7 @@ Applicazione React locale. Apri PowerShell nella cartella del progetto con Node.
 
 1. Esegui `npm install` e `py -3 -m pip install -r requirements.txt`.
 2. Copia gli album in `public/audio`, una sottocartella per album. Il controllo FFmpeg legge anche sottocartelle più profonde.
-3. Esegui `npm run dev` e apri l’indirizzo locale indicato. Per provare la build, usa `npm run build` e `npm run preview`.
+3. Esegui `npm run dev` e apri http://127.0.0.1:5173. Il server usa la porta 5173, lasciando libera la 3000 per gli altri progetti. Per scegliere un'altra porta: `npm run dev -- --port 5174`. Se la porta scelta è occupata, il server segnala l'errore senza cambiare indirizzo automaticamente. Per provare la build, usa `npm run build` e `npm run preview` e apri l'indirizzo indicato nel terminale.
 
 Per cambiare nomi o tag, genera l’anteprima, scarica il CSV e applica le modifiche se corrispondono a quelle attese. Lavora su copie se vuoi conservare gli originali. Gli strumenti riprendono le regole di rename_mp3_v2, inclusi i titoli specifici e le regole di scrittura dei tag. I report di ogni esecuzione sono salvati in `results`. La libreria resta in `public/audio`, fuori dalla build: il servizio locale la legge direttamente dal disco. L’app richiede il servizio locale per eseguire gli script.
 

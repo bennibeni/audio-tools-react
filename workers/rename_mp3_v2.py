@@ -11,6 +11,10 @@ USO:
   RINOMINA VERA E PROPRIA:
       python rename_mp3_v2.py "public/audio" --apply
 
+Il numero di traccia già presente nel nome viene mantenuto: le tracce mancanti
+restano mancanti (e sono segnalate) e i file senza numero non vengono rinominati
+ma solo segnalati nel log, invece di ricevere un numero in base all'ordine alfabetico.
+
 Le correzioni sono applicate SOLO se il nome del file corrisponde esattamente
 a quello atteso "prima" della correzione (per sicurezza: se hai già rinominato
 qualcosa a mano, quel file viene semplicemente ignorato invece di rischiare
@@ -70,20 +74,35 @@ CORRECTIONS = {
 
 def clean_title(raw):
     t = raw.replace("`", "'")
-    t = re.sub(r"^\[[^\]]*\]\s*", "", t)
+    # Le parentesi possono contenere l'intero titolo, non solo un prefisso.
+    if t.startswith("[") and t.endswith("]") and t.count("[") == 1:
+        t = t[1:-1]
+    else:
+        t = re.sub(r"^\[[^\]]*\]\s*(?=\S)", "", t)
     t = re.sub(r"\s+", " ", t).strip()
     t = re.sub(r"^[\-\.\s]+", "", t)
     return t
 
 
-def strip_leading_number(name):
+def split_leading_number(name):
+    """Ritorna (numero, resto); numero è None se il nome non inizia con un numero di traccia."""
     m = re.match(r"^\(?(\d{1,3})\)?[\.\-\s]+(.*)$", name)
     if m:
-        return m.group(2)
+        return int(m.group(1)), m.group(2)
     m = re.match(r"^(\d{1,3})(\D.*)$", name)
     if m:
-        return m.group(2)
-    return name
+        return int(m.group(1)), m.group(2)
+    return None, name
+
+
+def strip_leading_number(name):
+    return split_leading_number(name)[1]
+
+
+def missing_numbers(numbers):
+    """Numeri da 1 al massimo presente che non compaiono tra le tracce."""
+    present = set(numbers)
+    return [n for n in range(1, max(present, default=0) + 1) if n not in present]
 
 
 def get_folder_number(folder_name):
@@ -111,10 +130,22 @@ def main():
         print(f"Cartella non trovata: {root}")
         sys.exit(1)
 
+    for folder in sorted(os.listdir(root)):
+        directory = os.path.join(root, folder)
+        if not os.path.isdir(directory):
+            continue
+        for name in os.listdir(directory):
+            if os.path.isfile(os.path.join(directory, name)) and os.path.splitext(name)[1].lower() in {".mp3", ".flac"}:
+                title = clean_title(strip_leading_number(os.path.splitext(name)[0]))
+                if not title or not any(c.isalnum() for c in title):
+                    raise ValueError(f"Rinomina interrotta: titolo vuoto per {folder}/{name}")
+
     rows = []
     n_total = 0
     n_format_changed = 0
     n_corrections_applied = 0
+    n_unnumbered = 0
+    warnings = []
 
     for entry in sorted(os.listdir(root)):
         folder = os.path.join(root, entry)
@@ -130,13 +161,32 @@ def main():
             and os.path.isfile(os.path.join(folder, name))
         )
 
-        # --- fase 1: calcola il nome "formato standard" per ogni file ---
+        # --- fase 1: calcola il nome "formato standard" per ogni file, mantenendo il suo numero ---
         step1 = {}  # original filename -> name dopo normalizzazione formato (senza estensione)
-        for idx, original in enumerate(tracks, start=1):
-            name_no_ext = os.path.splitext(original)[0]
-            title = clean_title(strip_leading_number(name_no_ext))
-            standardized = f"{idx:02d} - {title}"
-            step1[original] = standardized
+        unnumbered = []
+        numbers = {}  # estensione -> numeri di traccia trovati
+        for original in tracks:
+            name_no_ext, extension = os.path.splitext(original)
+            number, rest = split_leading_number(name_no_ext)
+            title = clean_title(rest)
+            if not title or not any(c.isalnum() for c in title):
+                raise ValueError(f"Rinomina interrotta: titolo vuoto per {entry}/{original}")
+            if number is None:
+                unnumbered.append(original)
+                continue
+            numbers.setdefault(extension.lower(), []).append(number)
+            step1[original] = f"{number:02d} - {title}"
+
+        all_numbers = [n for values in numbers.values() for n in values]
+        missing = missing_numbers(all_numbers)
+        if missing:
+            warnings.append(f"{entry}: mancano le tracce {', '.join(map(str, missing))}")
+        for extension, values in sorted(numbers.items()):
+            duplicates = sorted({n for n in values if values.count(n) > 1})
+            if duplicates:
+                warnings.append(f"{entry}: numero ripetuto tra i file {extension} - {', '.join(map(str, duplicates))}")
+        if unnumbered:
+            warnings.append(f"{entry}: {len(unnumbered)} file senza numero di traccia, lasciati invariati")
 
         # --- fase 2: applica le correzioni specifiche sul nome standardizzato ---
         final_names = {}
@@ -154,6 +204,10 @@ def main():
         for original, new_full in final_names.items():
             changed = original != new_full
             rows.append([entry, original, new_full, "SI" if changed else "no"])
+        for original in unnumbered:
+            n_total += 1
+            n_unnumbered += 1
+            rows.append([entry, original, original, "NO - senza numero di traccia"])
 
         # --- fase 3: rinomina reale, in due passaggi per evitare collisioni (swap/rotazioni) ---
         if args.apply:
@@ -186,6 +240,11 @@ def main():
     print(f"File MP3 e FLAC totali: {n_total}")
     print(f"  - modifiche solo di formato: {n_format_changed}")
     print(f"  - correzioni reali/cosmetiche applicate: {n_corrections_applied}")
+    print(f"  - senza numero di traccia, lasciati invariati: {n_unnumbered}")
+    if warnings:
+        print("\nDa controllare:")
+        for warning in warnings:
+            print(f"  [ATTENZIONE] {warning}")
     print(f"Log salvato in: {os.path.abspath(args.log)}")
     if not args.apply:
         print("\nControlla il log, poi rilancia con --apply per rinominare davvero.")

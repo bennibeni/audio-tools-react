@@ -77,7 +77,10 @@ def parse_track_file(name_no_ext):
     if not m:
         return None
     track_num, title = m.groups()
-    return int(track_num), title.strip()
+    title = title.strip()
+    if not any(c.isalnum() for c in title):
+        return None
+    return int(track_num), title
 
 
 def find_cover_image(folder):
